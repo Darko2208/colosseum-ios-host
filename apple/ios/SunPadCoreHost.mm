@@ -35,6 +35,7 @@ namespace fs = std::filesystem;
 #include "Core/Cheats/ActionReplay.h"
 #include "Core/Cheats/GeckoCode.h"
 #include "Core/Cheats/GeckoCodeConfig.h"
+#include "Core/Config/CheatSettings.h"
 #include "Core/Config/ConfigManager.h"
 #include "Core/System.h"
 #include "VideoCommon/PerformanceMetrics.h"
