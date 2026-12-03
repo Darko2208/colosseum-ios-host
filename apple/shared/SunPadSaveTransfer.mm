@@ -80,14 +80,14 @@ NSString *NewBackupFolder(NSString *backupsRoot, NSDate *now, NSError **error) {
 
 } // namespace
 
-NSString *SunPadValidateGMSE01Save(NSData *data, NSError **error) {
+NSString *SunPadValidateGameSave(NSData *data, NSError **error) {
     if (data.length < kEntrySize) {
         Fail(error, @"This file is too small to be a GameCube save.");
         return nil;
     }
     const uint8_t *bytes = static_cast<const uint8_t *>(data.bytes);
-    if (memcmp(bytes, "GMSE", 4) != 0 || memcmp(bytes + 4, "01", 2) != 0) {
-        Fail(error, @"This is not a North American Super Mario Sunshine (GMSE01) save.");
+    if (memcmp(bytes, "GC6P", 4) != 0 || memcmp(bytes + 4, "01", 2) != 0) {
+        Fail(error, @"This is not a European Pokémon Colosseum (GC6P01) save.");
         return nil;
     }
     NSUInteger blocks = (static_cast<NSUInteger>(bytes[kBlockCountOffset]) << 8) |
@@ -101,11 +101,11 @@ NSString *SunPadValidateGMSE01Save(NSData *data, NSError **error) {
         Fail(error, @"This save file has no internal name and cannot be imported.");
         return nil;
     }
-    return [NSString stringWithFormat:@"01-GMSE-%@.gci", name];
+    return [NSString stringWithFormat:@"01-GC6P-%@.gci", name];
 }
 
 BOOL SunPadStageSaveImport(NSData *data, NSString *stagingPath, NSError **error) {
-    if (SunPadValidateGMSE01Save(data, error) == nil)
+    if (SunPadValidateGameSave(data, error) == nil)
         return NO;
     if (![[NSFileManager defaultManager]
             createDirectoryAtPath:stagingPath.stringByDeletingLastPathComponent
@@ -129,7 +129,7 @@ SunPadSaveImportResult SunPadApplyStagedSaveImport(NSString *stagingPath,
         return SunPadSaveImportNothingPending;
 
     NSData *data = [NSData dataWithContentsOfFile:stagingPath options:0 error:error];
-    NSString *fileName = data != nil ? SunPadValidateGMSE01Save(data, error) : nil;
+    NSString *fileName = data != nil ? SunPadValidateGameSave(data, error) : nil;
     if (fileName == nil) {
         // The staged file is SunPad's own copy; the player's original is untouched.
         [fileManager removeItemAtPath:stagingPath error:nil];
@@ -212,7 +212,7 @@ NSArray<NSURL *> *SunPadCopySavesForExport(NSString *cardDirectory,
     for (NSString *path in GCIFiles(cardDirectory)) {
         NSData *data = [NSData dataWithContentsOfFile:path];
         // A save Dolphin is still writing fails validation and is skipped.
-        if (data == nil || SunPadValidateGMSE01Save(data, nil) == nil)
+        if (data == nil || SunPadValidateGameSave(data, nil) == nil)
             continue;
         NSString *target = [destination stringByAppendingPathComponent:path.lastPathComponent];
         if (![data writeToFile:target options:NSDataWritingAtomic error:error])
@@ -220,7 +220,7 @@ NSArray<NSURL *> *SunPadCopySavesForExport(NSString *cardDirectory,
         [exported addObject:[NSURL fileURLWithPath:target]];
     }
     if (exported.count == 0) {
-        Fail(error, @"There are no Super Mario Sunshine saves to export yet. Save in the game first.");
+        Fail(error, @"There are no Pokémon Colosseum saves to export yet. Save in the game first.");
         return nil;
     }
     return exported;

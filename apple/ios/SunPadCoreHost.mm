@@ -1,6 +1,7 @@
 #import "SunPadCoreHost.h"
 #import "SunPadDiagnostics.h"
 #import "SunPadInputPipeEncoder.h"
+#import "SunPadSettings.h"
 
 #import <AVFAudio/AVFAudio.h>
 #import <Metal/Metal.h>
@@ -28,6 +29,13 @@ namespace fs = std::filesystem;
 #include "Core/Core.h"
 #include "Core/Config/StaticRecompSettings.h"
 #include "Core/Config/GraphicsSettings.h"
+#include "Core/Config/MainSettings.h"
+#include "Common/FileUtil.h"
+#include "Common/IniFile.h"
+#include "Core/Cheats/ActionReplay.h"
+#include "Core/Cheats/GeckoCode.h"
+#include "Core/Cheats/GeckoCodeConfig.h"
+#include "Core/Config/ConfigManager.h"
 #include "Core/System.h"
 #include "VideoCommon/PerformanceMetrics.h"
 #include "VideoCommon/VideoConfig.h"
@@ -230,6 +238,11 @@ static void SunPadRuntimeLogCallback(
         BOOL menuPreference60FPS = [SunPadSettings sharedSettings].experimental60FPS;
         config.enable_gmse01_60fps =
             !stableBaseline && (launchArgument60FPS || menuPreference60FPS);
+        // Colosseum host: the runtime's built-in boot codes exist only for
+        // GMSE01 and refuse to boot any other disc. GC6P01's widescreen and
+        // 60 FPS codes are applied by applyGameCodes after creation instead.
+        config.enable_gmse01_widescreen = false;
+        config.enable_gmse01_60fps = false;
         BOOL launchArgumentPerformance90 = [arguments
             containsObject:@"-sunpadExperimentalPerformanceMode"];
         BOOL launchArgumentPerformance95 = [arguments
@@ -339,6 +352,19 @@ static void SunPadRuntimeLogCallback(
         SunPadLog(@"runtime render scale=%ld source=%@", (long)clampedSavedScale,
                   stableBaseline ? @"stable baseline launch argument" : @"persisted");
 
+        if (!stableBaseline) {
+            [self applyGameCodesWithWidescreen:savedAspect != SunPadAspectRatioOriginal
+                                     sixtyFPS:menuPreference60FPS || launchArgument60FPS];
+            [self applyTexturePacks];
+        }
+        {
+            SunPadSettings *quality = [SunPadSettings sharedSettings];
+            [self applyQualityAndSpeedWithSpeed:quality.emulationSpeed
+                                        samples:quality.antiAliasingSamples
+                                   sharpTexture:quality.sharpTextureFiltering
+                                         source:@"persisted"];
+        }
+
         [self applyAspectRatioMode:savedAspect
                            source:stableBaseline ? @"stable baseline launch argument" :
                                                    @"persisted"];
@@ -427,6 +453,129 @@ static void SunPadRuntimeLogCallback(
         _activeRenderScale = clamped;
     }
     SunPadLog(@"runtime render scale=%ld source=live", (long)clamped);
+}
+
+- (void)applyQualityAndSpeedWithSpeed:(float)speed
+                              samples:(NSInteger)samples
+                         sharpTexture:(BOOL)sharp
+                               source:(NSString *)source {
+    Config::SetCurrent(Config::MAIN_EMULATION_SPEED, speed);
+    Config::SetCurrent(Config::GFX_MSAA, static_cast<u32>(samples));
+    Config::SetCurrent(Config::GFX_SSAA, false);
+    Config::SetCurrent(Config::GFX_ENHANCE_MAX_ANISOTROPY,
+                       sharp ? AnisotropicFilteringMode::Force16x :
+                               AnisotropicFilteringMode::Default);
+    SunPadLog(@"runtime quality speed=%.2f msaa=%ld anisotropy=%@ source=%@",
+              speed, (long)samples, sharp ? @"16x" : @"default", source);
+}
+
+static NSString *SunPadDocumentsPath(NSString *component) {
+    NSString *documents = NSSearchPathForDirectoriesInDomains(
+        NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
+    return [documents stringByAppendingPathComponent:component];
+}
+
+static NSString *const SunPadCheatTemplate =
+    @"# Pokemon Colosseum PAL (GC6P01) cheats for the Colosseum app.\n"
+    @"# Dolphin game-ini format. Paste PAL codes below, list the names you want\n"
+    @"# active under [ActionReplay_Enabled] or [Gecko_Enabled], then restart the app.\n"
+    @"# Encrypted Action Replay codes (XXXX-XXXX-XXXXX) are accepted.\n"
+    @"# Widescreen and 60 FPS are switched in the app menu, not here.\n"
+    @"#\n"
+    @"# Example:\n"
+    @"# [ActionReplay]\n"
+    @"# $My code\n"
+    @"# 01234567 89ABCDEF\n"
+    @"# [ActionReplay_Enabled]\n"
+    @"# $My code\n"
+    @"\n[ActionReplay]\n\n[ActionReplay_Enabled]\n\n[Gecko]\n\n[Gecko_Enabled]\n";
+
+- (void)applyGameCodesWithWidescreen:(BOOL)widescreen sixtyFPS:(BOOL)sixtyFPS {
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSString *cheatDirectory = SunPadDocumentsPath(@"Cheats");
+    NSString *cheatPath = [cheatDirectory stringByAppendingPathComponent:@"GC6P01.ini"];
+    [fileManager createDirectoryAtPath:cheatDirectory withIntermediateDirectories:YES
+                            attributes:nil error:nil];
+    if (![fileManager fileExistsAtPath:cheatPath])
+        [SunPadCheatTemplate writeToFile:cheatPath atomically:YES
+                                encoding:NSUTF8StringEncoding error:nil];
+
+    Common::IniFile globalIni = SConfig::LoadDefaultGameIni("GC6P01", std::nullopt);
+    Common::IniFile userIni;
+    userIni.Load(cheatPath.fileSystemRepresentation);
+
+    std::vector<ActionReplay::ARCode> arCodes = ActionReplay::LoadCodes(globalIni, userIni);
+    std::string enabledNames;
+    size_t enabledCount = 0;
+    for (auto &code : arCodes) {
+        if (code.name == "16:9 Widescreen [Ralf]")
+            code.enabled = widescreen;
+        else if (code.name == "60 FPS [Nerdzilla]")
+            code.enabled = sixtyFPS;
+        if (code.enabled) {
+            ++enabledCount;
+            enabledNames += (enabledNames.empty() ? "" : ", ") + code.name;
+        }
+    }
+    std::vector<Gecko::GeckoCode> geckoCodes = Gecko::LoadCodes(globalIni, userIni);
+    for (const auto &code : geckoCodes) {
+        if (code.enabled) {
+            ++enabledCount;
+            enabledNames += (enabledNames.empty() ? "" : ", ") + code.name;
+        }
+    }
+
+    Config::SetCurrent(Config::MAIN_ENABLE_CHEATS, enabledCount > 0);
+    if (enabledCount > 0) {
+        ActionReplay::ApplyCodes(arCodes, "GC6P01", 0);
+        Gecko::SetActiveCodes(geckoCodes, "GC6P01", 0);
+    }
+    SunPadLog(@"runtime codes enabled=%zu names=%s widescreen=%d sixtyFPS=%d",
+              enabledCount, enabledNames.empty() ? "none" : enabledNames.c_str(),
+              widescreen, sixtyFPS);
+}
+
+- (void)applyTexturePacks {
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSString *textureRoot = SunPadDocumentsPath(@"Textures");
+    [fileManager createDirectoryAtPath:textureRoot withIntermediateDirectories:YES
+                            attributes:nil error:nil];
+    NSUInteger packFolders = 0;
+    for (NSString *entry in [fileManager contentsOfDirectoryAtPath:textureRoot error:nil]) {
+        BOOL isDirectory = NO;
+        if ([fileManager fileExistsAtPath:[textureRoot stringByAppendingPathComponent:entry]
+                              isDirectory:&isDirectory] && isDirectory)
+            ++packFolders;
+    }
+    File::SetUserPath(D_HIRESTEXTURES_IDX,
+                      std::string(textureRoot.fileSystemRepresentation) + "/");
+    BOOL enabled = packFolders > 0 && [SunPadSettings sharedSettings].hdTexturePacks;
+    Config::SetCurrent(Config::GFX_HIRES_TEXTURES, static_cast<bool>(enabled));
+    SunPadLog(@"runtime hd textures enabled=%d folders=%lu", enabled,
+              (unsigned long)packFolders);
+}
+
+- (void)setEmulationSpeed:(float)speed {
+    if (!_running->load())
+        return;
+    Config::SetCurrent(Config::MAIN_EMULATION_SPEED, speed);
+    SunPadLog(@"runtime speed=%.2f source=live", speed);
+}
+
+- (void)setAntiAliasingSamples:(NSInteger)samples {
+    if (!_running->load())
+        return;
+    Config::SetCurrent(Config::GFX_MSAA, static_cast<u32>(samples));
+    SunPadLog(@"runtime msaa=%ld source=live", (long)samples);
+}
+
+- (void)setSharpTextureFiltering:(BOOL)enabled {
+    if (!_running->load())
+        return;
+    Config::SetCurrent(Config::GFX_ENHANCE_MAX_ANISOTROPY,
+                       enabled ? AnisotropicFilteringMode::Force16x :
+                                 AnisotropicFilteringMode::Default);
+    SunPadLog(@"runtime anisotropy=%@ source=live", enabled ? @"16x" : @"default");
 }
 
 - (void)applyAspectRatioMode:(SunPadAspectRatioMode)mode source:(NSString *)source {

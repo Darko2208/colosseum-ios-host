@@ -61,6 +61,73 @@
                                                forKey:@"SunPadAspectRatioMode"];
 }
 
+- (float)emulationSpeed {
+    NSNumber *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"SunPadEmulationSpeed"];
+    float speed = value ? value.floatValue : 1.0f;
+    if (speed == 1.5f || speed == 2.0f || speed == 3.0f)
+        return speed;
+    return 1.0f;
+}
+
+- (void)setEmulationSpeed:(float)emulationSpeed {
+    float speed = (emulationSpeed == 1.5f || emulationSpeed == 2.0f || emulationSpeed == 3.0f)
+        ? emulationSpeed : 1.0f;
+    [[NSUserDefaults standardUserDefaults] setFloat:speed forKey:@"SunPadEmulationSpeed"];
+}
+
+- (float)turboSpeed {
+    NSNumber *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"SunPadTurboSpeed"];
+    float speed = value ? value.floatValue : 2.0f;
+    return (speed == 1.5f || speed == 2.0f || speed == 3.0f) ? speed : 2.0f;
+}
+
+- (void)setTurboSpeed:(float)turboSpeed {
+    float speed = (turboSpeed == 1.5f || turboSpeed == 2.0f || turboSpeed == 3.0f)
+        ? turboSpeed : 2.0f;
+    [[NSUserDefaults standardUserDefaults] setFloat:speed forKey:@"SunPadTurboSpeed"];
+}
+
+- (BOOL)hdTexturePacks {
+    NSNumber *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"SunPadHDTexturePacks"];
+    return value == nil ? YES : value.boolValue;
+}
+
+- (void)setHdTexturePacks:(BOOL)value {
+    [[NSUserDefaults standardUserDefaults] setBool:value forKey:@"SunPadHDTexturePacks"];
+}
+
+- (NSInteger)antiAliasingSamples {
+    NSInteger samples = [[NSUserDefaults standardUserDefaults]
+        integerForKey:@"SunPadAntiAliasingSamples"];
+    return (samples == 2 || samples == 4) ? samples : 1;
+}
+
+- (void)setAntiAliasingSamples:(NSInteger)antiAliasingSamples {
+    NSInteger samples = (antiAliasingSamples == 2 || antiAliasingSamples == 4)
+        ? antiAliasingSamples : 1;
+    [[NSUserDefaults standardUserDefaults] setInteger:samples
+                                               forKey:@"SunPadAntiAliasingSamples"];
+}
+
+- (BOOL)sharpTextureFiltering {
+    return [[NSUserDefaults standardUserDefaults] boolForKey:@"SunPadSharpTextureFiltering"];
+}
+
+- (void)setSharpTextureFiltering:(BOOL)value {
+    [[NSUserDefaults standardUserDefaults] setBool:value forKey:@"SunPadSharpTextureFiltering"];
+}
+
+- (BOOL)nativeDisplayResolution {
+    NSNumber *value = [[NSUserDefaults standardUserDefaults]
+        objectForKey:@"SunPadNativeDisplayResolution"];
+    return value == nil ? YES : value.boolValue;
+}
+
+- (void)setNativeDisplayResolution:(BOOL)value {
+    [[NSUserDefaults standardUserDefaults] setBool:value
+                                            forKey:@"SunPadNativeDisplayResolution"];
+}
+
 - (BOOL)showFPSCounter {
     return [[NSUserDefaults standardUserDefaults] boolForKey:@"SunPadShowFPSCounter"];
 }

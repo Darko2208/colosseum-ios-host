@@ -27,7 +27,13 @@
 #include <unordered_map>
 #include <vector>
 
-static constexpr CGFloat SunPadDrawableScale = 1.0;
+static CGFloat SunPadDrawableScaleForView(UIView *view) {
+    if (![SunPadSettings sharedSettings].nativeDisplayResolution)
+        return 1.0;
+    UIScreen *screen = view.window.windowScene.screen ?: UIScreen.mainScreen;
+    CGFloat scale = screen.nativeScale;
+    return scale >= 1.0 ? scale : 1.0;
+}
 static NSString *const SunPadSupportedImageSHA256 =
     @"1e3b4aa806ac3367cca13496f7701137e9437e7bac0101f75b9b137633a10aa9";
 
@@ -296,8 +302,8 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     layer.device = MTLCreateSystemDefaultDevice();
     layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     layer.framebufferOnly = YES;
-    layer.drawableSize = CGSizeMake(CGRectGetWidth(_gameView.bounds) * SunPadDrawableScale,
-                                    CGRectGetHeight(_gameView.bounds) * SunPadDrawableScale);
+    layer.drawableSize = CGSizeMake(CGRectGetWidth(_gameView.bounds) * SunPadDrawableScaleForView(self.view),
+                                    CGRectGetHeight(_gameView.bounds) * SunPadDrawableScaleForView(self.view));
 
     _overlay = [[SunPadGameOverlay alloc] initWithFrame:self.view.bounds];
     _overlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -338,7 +344,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     importConfiguration.contentInsets = NSDirectionalEdgeInsetsMake(14.0, 24.0, 14.0, 24.0);
     _gameDataImportButton.configuration = importConfiguration;
     _gameDataImportButton.accessibilityHint =
-        @"Opens Files to select supported Super Mario Sunshine game data.";
+        @"Opens Files to select supported Pokémon Colosseum game data.";
     [_gameDataImportButton addTarget:self
                               action:@selector(presentGameDataImport)
                     forControlEvents:UIControlEventTouchUpInside];
@@ -713,6 +719,10 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     SunPadSettings *settings = [SunPadSettings sharedSettings];
     [_coreHost setRenderScale:settings.renderScale];
     [_coreHost setAspectRatioMode:settings.aspectRatioMode];
+    [_coreHost setEmulationSpeed:settings.emulationSpeed];
+    [_coreHost setAntiAliasingSamples:settings.antiAliasingSamples];
+    [_coreHost setSharpTextureFiltering:settings.sharpTextureFiltering];
+    [self.view setNeedsLayout];
     [SunPadControllerRumble sharedRumble].allowed = settings.controllerRumble;
     [self updateFPSLabel];
 }
@@ -725,8 +735,8 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CAMetalLayer *layer = (CAMetalLayer *)_gameView.layer;
-    layer.drawableSize = CGSizeMake(CGRectGetWidth(_gameView.bounds) * SunPadDrawableScale,
-                                    CGRectGetHeight(_gameView.bounds) * SunPadDrawableScale);
+    layer.drawableSize = CGSizeMake(CGRectGetWidth(_gameView.bounds) * SunPadDrawableScaleForView(self.view),
+                                    CGRectGetHeight(_gameView.bounds) * SunPadDrawableScaleForView(self.view));
     if (!CGSizeEqualToSize(_lastLoggedDrawableSize, layer.drawableSize)) {
         _lastLoggedDrawableSize = layer.drawableSize;
         SunPadLog(@"layout bounds=%@ game=%@ drawable=%@",
@@ -807,7 +817,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
         NSString *bundledSave =
             [bundle.bundlePath stringByAppendingPathComponent:bundledSaveRelativePath];
         NSString *saveDirectory = [supportRoot
-            stringByAppendingPathComponent:@"GC/USA/Card A"];
+            stringByAppendingPathComponent:@"GC/EUR/Card A"];
         NSString *saveDestination = [saveDirectory
             stringByAppendingPathComponent:bundledSave.lastPathComponent];
         NSError *saveError = nil;
@@ -1400,7 +1410,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
 #pragma mark - Save import and export
 
 - (NSString *)saveCardDirectory {
-    return [[self sunPadSupportRoot] stringByAppendingPathComponent:@"GC/USA/Card A"];
+    return [[self sunPadSupportRoot] stringByAppendingPathComponent:@"GC/EUR/Card A"];
 }
 
 - (NSString *)saveImportStagingPath {

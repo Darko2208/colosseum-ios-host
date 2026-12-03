@@ -25,6 +25,28 @@ typedef NS_ENUM(NSInteger, SunPadAspectRatioMode) {
  * experimental and affect only game rendering, never touch-control layout. */
 @property(nonatomic, assign) SunPadAspectRatioMode aspectRatioMode;
 
+/* Game speed multiplier (1.0 = original). Turbo values run the emulated
+ * console faster than real time; applied live. Allowed: 1, 1.5, 2, 3. */
+@property(nonatomic, assign) float emulationSpeed;
+
+/* Speed the on-screen turbo button switches to (1.5, 2 or 3). Updated
+ * whenever a turbo speed is picked in the menu. Default 2. */
+@property(nonatomic, assign) float turboSpeed;
+
+/* Loads HD texture packs from Files > Colosseum > Textures. On by default;
+ * only active when a pack folder exists. Applied at game start. */
+@property(nonatomic, assign) BOOL hdTexturePacks;
+
+/* Multisample anti-aliasing sample count: 1 (off), 2 or 4. Applied live. */
+@property(nonatomic, assign) NSInteger antiAliasingSamples;
+
+/* Forces 16x anisotropic texture filtering. Off by default. Applied live. */
+@property(nonatomic, assign) BOOL sharpTextureFiltering;
+
+/* Presents at the display's native pixel density instead of point size.
+ * On by default: sharper final image for a small GPU cost. */
+@property(nonatomic, assign) BOOL nativeDisplayResolution;
+
 /* Optional developer performance overlay. Off by default for normal play. */
 @property(nonatomic, assign) BOOL showFPSCounter;
 

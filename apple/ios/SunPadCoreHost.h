@@ -44,6 +44,10 @@ NS_ASSUME_NONNULL_BEGIN
 /* Applies the render-resolution scale (1 = native GameCube EFB, 2..4 = scale)
  * to the running runtime. Safe to call from any thread. */
 - (void)setRenderScale:(NSInteger)scale;
+/* Live image-quality and speed options (see SunPadSettings). */
+- (void)setEmulationSpeed:(float)speed;
+- (void)setAntiAliasingSamples:(NSInteger)samples;
+- (void)setSharpTextureFiltering:(BOOL)enabled;
 
 /* Records that a changed output aspect ratio will apply on the next launch.
  * The boot-time GMSE01 widescreen code cannot be safely removed live. */

@@ -115,19 +115,19 @@ int main(void) {
 
         NSData *imported = MakeSave("GMSE", "01", "super_mario_sunshine", 3, 0xA1);
         NSError *error = nil;
-        assert([SunPadValidateGMSE01Save(imported, &error)
+        assert([SunPadValidateGameSave(imported, &error)
             isEqualToString:@"01-GMSE-super_mario_sunshine.gci"]);
 
         // Rejections leave nothing staged.
-        assert(SunPadValidateGMSE01Save(MakeSave("GZLE", "01", "zelda", 3, 0), &error) == nil);
+        assert(SunPadValidateGameSave(MakeSave("GZLE", "01", "zelda", 3, 0), &error) == nil);
         assert(error.localizedDescription.length > 0);
-        assert(SunPadValidateGMSE01Save(MakeSave("GMSE", "8P", "super_mario_sunshine", 3, 0), nil) == nil);
+        assert(SunPadValidateGameSave(MakeSave("GMSE", "8P", "super_mario_sunshine", 3, 0), nil) == nil);
         NSMutableData *truncated = [imported mutableCopy];
         truncated.length -= 1;
-        assert(SunPadValidateGMSE01Save(truncated, nil) == nil);
-        assert(SunPadValidateGMSE01Save([NSData dataWithBytes:"GMSE01" length:6], nil) == nil);
-        assert(SunPadValidateGMSE01Save(MakeSave("GMSE", "01", "super_mario_sunshine", 0, 0), nil) == nil);
-        assert(SunPadValidateGMSE01Save(MakeSave("GMSE", "01", "", 3, 0), nil) == nil);
+        assert(SunPadValidateGameSave(truncated, nil) == nil);
+        assert(SunPadValidateGameSave([NSData dataWithBytes:"GMSE01" length:6], nil) == nil);
+        assert(SunPadValidateGameSave(MakeSave("GMSE", "01", "super_mario_sunshine", 0, 0), nil) == nil);
+        assert(SunPadValidateGameSave(MakeSave("GMSE", "01", "", 3, 0), nil) == nil);
         assert(!SunPadStageSaveImport(truncated, staging, nil));
         assert(![fm fileExistsAtPath:staging]);
 
@@ -278,7 +278,7 @@ int main(void) {
         NSArray<NSURL *> *exported = SunPadCopySavesForExport(card, exportDir, &error);
         assert(exported.count == 2);
         for (NSURL *url in exported)
-            assert(SunPadValidateGMSE01Save(Read(url.path), nil) != nil);
+            assert(SunPadValidateGameSave(Read(url.path), nil) != nil);
         NSString *emptyCard = [root stringByAppendingPathComponent:@"Empty"];
         assert(SunPadCopySavesForExport(emptyCard, exportDir, &error) == nil);
         assert(error.localizedDescription.length > 0);

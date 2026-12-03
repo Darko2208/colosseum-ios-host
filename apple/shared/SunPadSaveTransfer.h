@@ -22,8 +22,8 @@ typedef NS_ENUM(NSInteger, SunPadSaveImportResult) {
 };
 
 /* Returns the Dolphin-style file name ("01-GMSE-<name>.gci") for a valid
- * GMSE01 save, or nil with a player-readable error. */
-NSString *_Nullable SunPadValidateGMSE01Save(NSData *data, NSError **error);
+ * GC6P01 save, or nil with a player-readable error. */
+NSString *_Nullable SunPadValidateGameSave(NSData *data, NSError **error);
 
 /* Validates data and writes it to stagingPath, replacing an earlier staged
  * import. The card folder is not touched. */
@@ -41,7 +41,7 @@ SunPadSaveImportResult SunPadApplyStagedSaveImport(NSString *stagingPath,
                                                    NSString *_Nullable *_Nullable backupPath,
                                                    NSError **error);
 
-/* Copies the valid GMSE01 saves in cardDirectory into a new, empty
+/* Copies the valid GC6P01 saves in cardDirectory into a new, empty
  * destination folder and returns their URLs, or nil with an error. */
 NSArray<NSURL *> *_Nullable SunPadCopySavesForExport(NSString *cardDirectory,
                                                      NSString *destination,

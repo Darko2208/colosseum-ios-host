@@ -346,6 +346,7 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
 
 @implementation SunPadGameOverlay {
     UIButton *_menuButton;          // the three-dot menu
+    UIButton *_turboButton;         // one-tap turbo toggle
     SunPadStickView *_moveStick;
     SunPadStickView *_cStick;
     SunPadTriggerButton *_rTriggerButton;
@@ -376,6 +377,7 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
     if ((self = [super initWithFrame:frame])) {
         self.userInteractionEnabled = YES;
         [self buildMenuButton];
+        [self buildTurboButton];
         [self buildTouchControls];
         [self buildSettingsPanel];
         [self applySettings];
@@ -428,6 +430,51 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
     [self addSubview:_menuButton];
 }
 
+- (void)buildTurboButton {
+    _turboButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    _turboButton.accessibilityLabel = @"Turbo";
+    [_turboButton addTarget:self action:@selector(toggleTurbo)
+           forControlEvents:UIControlEventTouchUpInside];
+    [self addSubview:_turboButton];
+    [self updateTurboButton];
+}
+
+- (void)toggleTurbo {
+    SunPadSettings *settings = [SunPadSettings sharedSettings];
+    settings.emulationSpeed = settings.emulationSpeed > 1.0f ? 1.0f : settings.turboSpeed;
+    [settings synchronize];
+    [[[UIImpactFeedbackGenerator alloc]
+        initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+    [self refreshMenuButton];
+}
+
+- (void)updateTurboButton {
+    SunPadSettings *settings = [SunPadSettings sharedSettings];
+    BOOL active = settings.emulationSpeed > 1.0f;
+    UIImageSymbolConfiguration *symbol =
+        [UIImageSymbolConfiguration configurationWithPointSize:16.0
+                                                        weight:UIImageSymbolWeightBold];
+    UIButtonConfiguration *configuration = [UIButtonConfiguration plainButtonConfiguration];
+    configuration.image = [UIImage systemImageNamed:active ? @"hare.fill" : @"hare"
+                                  withConfiguration:symbol];
+    configuration.title = active ? [NSString stringWithFormat:@"%g×", settings.emulationSpeed] : nil;
+    configuration.imagePadding = 4.0;
+    configuration.baseForegroundColor = UIColor.whiteColor;
+    configuration.contentInsets = NSDirectionalEdgeInsetsMake(0, 8, 0, 8);
+    UIBackgroundConfiguration *background = [UIBackgroundConfiguration clearConfiguration];
+    background.backgroundColor = active ? [UIColor colorWithRed:0.95 green:0.45 blue:0.10 alpha:0.85]
+                                        : [UIColor colorWithWhite:0.06 alpha:0.72];
+    background.cornerRadius = 20.0;
+    background.strokeColor = [UIColor colorWithWhite:1.0 alpha:0.30];
+    background.strokeWidth = 1.0;
+    configuration.background = background;
+    _turboButton.automaticallyUpdatesConfiguration = NO;
+    _turboButton.configuration = configuration;
+    _turboButton.accessibilityValue = active ?
+        [NSString stringWithFormat:@"%g times speed", settings.emulationSpeed] : @"Off";
+    [self setNeedsLayout];
+}
+
 - (UIMenu *)buildMenu {
     __weak SunPadGameOverlay *weakSelf = self;
     SunPadSettings *settings = [SunPadSettings sharedSettings];
@@ -448,11 +495,87 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
                            mode:SunPadAspectRatioFillScreen],
     ]];
 
+    UIMenu *antiAliasingMenu = [UIMenu menuWithTitle:@"Anti-Aliasing" children:@[
+        [self antiAliasingAction:@"Off" samples:1],
+        [self antiAliasingAction:@"2× MSAA" samples:2],
+        [self antiAliasingAction:@"4× MSAA" samples:4],
+    ]];
+
+    UIAction *sharpTexturesAction =
+        [UIAction actionWithTitle:@"Sharp Textures (16× Anisotropic)"
+                            image:nil identifier:nil
+                          handler:^(__kindof UIAction *action) {
+        (void)action;
+        SunPadSettings *current = [SunPadSettings sharedSettings];
+        current.sharpTextureFiltering = !current.sharpTextureFiltering;
+        [current synchronize];
+        [weakSelf refreshMenuButton];
+    }];
+    sharpTexturesAction.state = settings.sharpTextureFiltering ?
+        UIMenuElementStateOn : UIMenuElementStateOff;
+
+    UIAction *hdTexturesAction =
+        [UIAction actionWithTitle:@"HD Texture Packs (Restart Required)"
+                            image:nil identifier:nil
+                          handler:^(__kindof UIAction *action) {
+        (void)action;
+        SunPadSettings *current = [SunPadSettings sharedSettings];
+        current.hdTexturePacks = !current.hdTexturePacks;
+        [current synchronize];
+        [weakSelf refreshMenuButton];
+    }];
+    hdTexturesAction.state = settings.hdTexturePacks ?
+        UIMenuElementStateOn : UIMenuElementStateOff;
+
+    UIAction *nativeOutputAction =
+        [UIAction actionWithTitle:@"Full Display Resolution Output"
+                            image:nil identifier:nil
+                          handler:^(__kindof UIAction *action) {
+        (void)action;
+        SunPadSettings *current = [SunPadSettings sharedSettings];
+        current.nativeDisplayResolution = !current.nativeDisplayResolution;
+        [current synchronize];
+        [weakSelf refreshMenuButton];
+    }];
+    nativeOutputAction.state = settings.nativeDisplayResolution ?
+        UIMenuElementStateOn : UIMenuElementStateOff;
+
     UIMenu *displayMenu = [UIMenu menuWithTitle:@"Display"
                                           image:[UIImage systemImageNamed:@"display"]
                                      identifier:nil
                                         options:0
-                                       children:@[renderMenu, aspectMenu]];
+                                       children:@[renderMenu, antiAliasingMenu,
+                                                  sharpTexturesAction, nativeOutputAction,
+                                                  hdTexturesAction, aspectMenu]];
+
+    UIAction *cheatsInfoAction =
+        [UIAction actionWithTitle:@"Cheats & HD Textures…"
+                            image:[UIImage systemImageNamed:@"wand.and.stars"]
+                       identifier:nil handler:^(__kindof UIAction *action) {
+        (void)action;
+        UIAlertController *alert = [UIAlertController
+            alertControllerWithTitle:@"Cheats & HD Textures"
+                             message:@"Cheats: open Files > On My iPhone > Colosseum > Cheats > GC6P01.ini, "
+                                      "paste PAL Action Replay or Gecko codes, list them under "
+                                      "[ActionReplay_Enabled] or [Gecko_Enabled], then close and reopen the app.\n\n"
+                                      "HD textures: copy a Dolphin texture pack folder (for example GC6P01 or GC6) "
+                                      "into Files > On My iPhone > Colosseum > Textures, then reopen the app."
+                      preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK"
+                                                  style:UIAlertActionStyleDefault handler:nil]];
+        [weakSelf.window.rootViewController presentViewController:alert animated:YES completion:nil];
+    }];
+
+    UIMenu *speedMenu = [UIMenu menuWithTitle:@"Game Speed"
+                                        image:[UIImage systemImageNamed:@"hare"]
+                                   identifier:nil
+                                      options:0
+                                     children:@[
+        [self speedAction:@"Original (1×)" speed:1.0f],
+        [self speedAction:@"Turbo 1.5×" speed:1.5f],
+        [self speedAction:@"Turbo 2×" speed:2.0f],
+        [self speedAction:@"Turbo 3×" speed:3.0f],
+    ]];
 
     UIMenu *dataMenu = [UIMenu menuWithTitle:@"Game Data & Saves"
                                        image:[UIImage systemImageNamed:@"internaldrive"]
@@ -515,8 +638,8 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
         [weakSelf refreshMenuButton];
 
         NSString *message = currentSettings.experimental60FPS ?
-            @"This patch is diagnostic only. It is not a performance boost and is known to be unsuitable for normal play. It can cause severe slowdown and game-timing, physics, animation, or audio problems. Close and reopen SunPad to enable it." :
-            @"The supported original 30 FPS mode is selected. Close and reopen SunPad to apply it.";
+            @"Experimental 60 FPS code for Pokémon Colosseum PAL. It roughly doubles the CPU work and changes game code, so it can stutter or cause timing, animation or audio problems. Close and reopen the app to enable it." :
+            @"The original frame rate is selected. Close and reopen the app to apply it.";
         UIAlertController *alert =
             [UIAlertController alertControllerWithTitle:@"Restart Required"
                                                 message:message
@@ -672,7 +795,9 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
         }]];
     }
     [rootItems addObjectsFromArray:@[
+        speedMenu,
         displayMenu,
+        cheatsInfoAction,
         fpsAction,
         experimentsMenu,
         controlsMenu,
@@ -838,8 +963,8 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
         [weakSelf refreshMenuButton];
 
         NSString *message = mode == SunPadAspectRatioOriginal ?
-            @"Original 4:3 is selected. Close and reopen SunPad to apply it." :
-            @"The game-specific Sunshine widescreen correction is selected. Close and reopen SunPad to apply it.";
+            @"Original 4:3 is selected. Close and reopen the app to apply it." :
+            @"The Pokémon Colosseum 16:9 widescreen code is selected (experimental). Close and reopen the app to apply it.";
         UIAlertController *alert =
             [UIAlertController alertControllerWithTitle:@"Restart Required"
                                                 message:message
@@ -854,6 +979,38 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
     aspectAction.state = [SunPadSettings sharedSettings].aspectRatioMode == mode ?
         UIMenuElementStateOn : UIMenuElementStateOff;
     return aspectAction;
+}
+
+- (UIAction *)speedAction:(NSString *)title speed:(float)speed {
+    __weak SunPadGameOverlay *weakSelf = self;
+    UIAction *speedAction = [UIAction actionWithTitle:title image:nil identifier:nil
+                                              handler:^(__kindof UIAction *action) {
+        (void)action;
+        [SunPadSettings sharedSettings].emulationSpeed = speed;
+        if (speed > 1.0f)
+            [SunPadSettings sharedSettings].turboSpeed = speed;
+        [[SunPadSettings sharedSettings] synchronize];
+        [[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
+        [weakSelf refreshMenuButton];
+    }];
+    speedAction.state = [SunPadSettings sharedSettings].emulationSpeed == speed ?
+        UIMenuElementStateOn : UIMenuElementStateOff;
+    return speedAction;
+}
+
+- (UIAction *)antiAliasingAction:(NSString *)title samples:(NSInteger)samples {
+    __weak SunPadGameOverlay *weakSelf = self;
+    UIAction *aaAction = [UIAction actionWithTitle:title image:nil identifier:nil
+                                           handler:^(__kindof UIAction *action) {
+        (void)action;
+        [SunPadSettings sharedSettings].antiAliasingSamples = samples;
+        [[SunPadSettings sharedSettings] synchronize];
+        [[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
+        [weakSelf refreshMenuButton];
+    }];
+    aaAction.state = [SunPadSettings sharedSettings].antiAliasingSamples == samples ?
+        UIMenuElementStateOn : UIMenuElementStateOff;
+    return aaAction;
 }
 
 - (UIAction *)renderAction:(NSString *)title scale:(NSInteger)scale {
@@ -875,6 +1032,7 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
 
 - (void)refreshMenuButton {
     _menuButton.menu = [self buildMenu];
+    [self updateTurboButton];
 }
 
 - (void)confirmGameDataRemoval {
@@ -1219,6 +1377,10 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
     _menuButton.frame = CGRectMake(CGRectGetMaxX(safe) - settingsSide - menuInset,
                                    CGRectGetMinY(safe) + menuInset,
                                    settingsSide, settingsSide);
+    CGFloat turboWidth = [SunPadSettings sharedSettings].emulationSpeed > 1.0f ? 72.0 : settingsSide;
+    _turboButton.frame = CGRectMake(CGRectGetMinX(_menuButton.frame) - 10.0 - turboWidth,
+                                    CGRectGetMinY(_menuButton.frame),
+                                    turboWidth, settingsSide);
 
     [self layoutSettingsPanelInSafeArea:safe];
     CGFloat editorWidth = MIN(560.0, CGRectGetWidth(safe) - 24.0);
@@ -1232,6 +1394,7 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
     if (!_editorBar.hidden)
         [self bringSubviewToFront:_editorBar];
     [self bringSubviewToFront:_menuButton];
+    [self bringSubviewToFront:_turboButton];
 }
 
 - (CGFloat)experimentalDPadScale {
