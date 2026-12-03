@@ -3,9 +3,9 @@ set -euo pipefail
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 # APP: a built SunPad.app, or the published SunPad IPA (the app without game code).
-# MODULE: the player's gGMSE01_recomp.dylib, or "none" for the published app itself.
+# MODULE: the player's gGC6P01_recomp.dylib, or "none" for the published app itself.
 APP="${1:-/tmp/SunPadReleaseData/Build/Products/Release-iphoneos/SunPad.app}"
-MODULE="${2:-$ROOT/build/ios-module-device/gGMSE01_recomp.dylib}"
+MODULE="${2:-$ROOT/build/ios-module-device/gGC6P01_recomp.dylib}"
 OUTPUT="${3:-$ROOT/artifacts/SunPad-v$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$ROOT/version.json")-ios-personal-unsigned.ipa}"
 
 [[ "$APP" = /* ]] || APP="$ROOT/$APP"
@@ -17,7 +17,7 @@ if [[ "$APP" = *.ipa ]]; then
   [[ -f "$APP" ]] || { echo "published app not found: $APP" >&2; exit 1; }
   ditto -x -k "$APP" "$work_root/published"
   APP="$work_root/published/Payload/SunPad.app"
-  [[ ! -e "$APP/gGMSE01_recomp.dylib" ]] || { echo "the published app already contains a game module" >&2; exit 1; }
+  [[ ! -e "$APP/gGC6P01_recomp.dylib" ]] || { echo "the published app already contains a game module" >&2; exit 1; }
 fi
 [[ -d "$APP" ]] || { echo "app not found: $APP" >&2; exit 1; }
 if [[ "$MODULE" = none ]]; then
@@ -32,11 +32,11 @@ package_root="$work_root/package"
 staged_app="$package_root/Payload/SunPad.app"
 mkdir -p "$(dirname "$staged_app")" "$(dirname "$OUTPUT")"
 ditto "$APP" "$staged_app"
-[[ "$MODULE" = none ]] || ditto "$MODULE" "$staged_app/gGMSE01_recomp.dylib"
+[[ "$MODULE" = none ]] || ditto "$MODULE" "$staged_app/gGC6P01_recomp.dylib"
 
 rm -rf "$staged_app/_CodeSignature"
 rm -f "$staged_app/embedded.mobileprovision"
-[[ "$MODULE" = none ]] || codesign --remove-signature "$staged_app/gGMSE01_recomp.dylib" 2>/dev/null || true
+[[ "$MODULE" = none ]] || codesign --remove-signature "$staged_app/gGC6P01_recomp.dylib" 2>/dev/null || true
 codesign --remove-signature "$staged_app" 2>/dev/null || true
 
 # Keep only the device-relative module name; local host paths never belong in

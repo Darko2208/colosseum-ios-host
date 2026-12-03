@@ -96,7 +96,7 @@ echo "merged: $LIBS_DIR/libSunPadCore.a"
 # DevGameRoot is unused on a real device (the import flow prefers the extracted
 # root it produces).
 GAME_ROOT="$TPL/extracted/Super-Mario-Sunshine"
-MODULE="${SUNPAD_DEVICE_MODULE_PATH:-/tmp/sunpad-module-ios-device/gGMSE01_recomp.dylib}"
+MODULE="${SUNPAD_DEVICE_MODULE_PATH:-/tmp/sunpad-module-ios-device/gGC6P01_recomp.dylib}"
 cat > "$OUT/dev-config.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -107,7 +107,7 @@ cat > "$OUT/dev-config.plist" <<PLIST
 	<key>DevModulePath</key>
 	<string>$MODULE</string>
 	<key>DeviceModuleRelativePath</key>
-	<string>gGMSE01_recomp.dylib</string>
+	<string>gGC6P01_recomp.dylib</string>
 </dict>
 </plist>
 PLIST

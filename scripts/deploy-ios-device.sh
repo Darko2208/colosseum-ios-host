@@ -4,7 +4,7 @@ set -euo pipefail
 DEVICE="${1:-}"
 APP="${2:-/tmp/SunPadDeviceData/Build/Products/Debug-iphoneos/SunPad.app}"
 MODULE="${3:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/build/ios-module-device/gGMSE01_recomp.dylib}"
-BUNDLE_ID="com.sunpad.SunPad"
+BUNDLE_ID="io.github.gamehub.colosseum"
 
 if [[ -z "$DEVICE" ]]; then
   echo "usage: $0 <device-id> [SunPad.app] [gGMSE01_recomp.dylib]" >&2

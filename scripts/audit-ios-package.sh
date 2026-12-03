@@ -21,10 +21,10 @@ entries="$(unzip -Z1 "$IPA")"
 grep -Fxq 'Payload/SunPad.app/SunPad' <<<"$entries" ||
   fail "app executable is missing"
 if [[ "$APP_ONLY" = 1 ]]; then
-  ! grep -Fxq 'Payload/SunPad.app/gGMSE01_recomp.dylib' <<<"$entries" ||
+  ! grep -Fxq 'Payload/SunPad.app/gGC6P01_recomp.dylib' <<<"$entries" ||
     fail "the published app must not contain the GMSE01 module"
 else
-  grep -Fxq 'Payload/SunPad.app/gGMSE01_recomp.dylib' <<<"$entries" ||
+  grep -Fxq 'Payload/SunPad.app/gGC6P01_recomp.dylib' <<<"$entries" ||
     fail "GMSE01 module is missing"
 fi
 grep -Fxq 'Payload/SunPad.app/LICENSE' <<<"$entries" ||
@@ -43,7 +43,7 @@ trap 'rm -rf "$extract_root"' EXIT
 unzip -q "$IPA" -d "$extract_root"
 app="$extract_root/Payload/SunPad.app"
 executable="$app/SunPad"
-module="$app/gGMSE01_recomp.dylib"
+module="$app/gGC6P01_recomp.dylib"
 
 [[ "$(find "$extract_root/Payload" -mindepth 1 -maxdepth 1 -type d -name '*.app' | wc -l | tr -d ' ')" = 1 ]] ||
   fail "IPA must contain exactly one app"
@@ -57,7 +57,7 @@ if [[ "$APP_ONLY" != 1 ]]; then
 fi
 vtool -show-build "$executable" | grep -Eq 'platform +IOS$' || fail "app is not an iPhoneOS product"
 vtool -show-build "$executable" | grep -Eq 'minos +16\.0$' || fail "app minimum OS is not iOS 16.0"
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = com.sunpad.SunPad ]] ||
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = io.github.gamehub.colosseum ]] ||
   fail "unexpected bundle identifier"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" = "$expected_version" ]] ||
   fail "unexpected app version"
@@ -72,7 +72,7 @@ vtool -show-build "$executable" | grep -Eq 'minos +16\.0$' || fail "app minimum 
 [[ -f "$app/dev-config.plist" ]] || fail "device module manifest is missing"
 module_relative_path="$(/usr/libexec/PlistBuddy -c 'Print :DeviceModuleRelativePath' \
   "$app/dev-config.plist")"
-[[ "$module_relative_path" = gGMSE01_recomp.dylib ]] ||
+[[ "$module_relative_path" = gGC6P01_recomp.dylib ]] ||
   fail "unexpected device module relative path"
 if /usr/libexec/PlistBuddy -c 'Print :DevGameRoot' "$app/dev-config.plist" >/dev/null 2>&1 ||
    /usr/libexec/PlistBuddy -c 'Print :DevModulePath' "$app/dev-config.plist" >/dev/null 2>&1; then

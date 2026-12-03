@@ -1,0 +1,43 @@
+# Builds the game-free iOS host app for Pokémon Colosseum PAL (GC6P01).
+# No disc image, no generated code and no game module ever enter this job:
+# the module is translated from the player's own disc on their own PC and
+# added to the unsigned IPA afterwards.
+name: Colosseum iOS app (no game code)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gc6p01-host]
+
+permissions:
+  contents: read
+
+jobs:
+  ios-app:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          command -v ninja || brew install ninja
+          cmake --version
+      - name: Prepare pinned dependencies
+        run: ./scripts/bootstrap-dependencies.sh
+      - name: Build core and app without game code
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: '4'
+        run: ./scripts/build-ios-app.sh "$GITHUB_WORKSPACE/artifacts/Colosseum-ios-nomodule-unsigned.ipa"
+      - name: Confirm the package holds no game module
+        run: |
+          ipa=artifacts/Colosseum-ios-nomodule-unsigned.ipa
+          ! unzip -l "$ipa" | grep -E '_recomp\.dylib|\.iso$|main\.dol$'
+          shasum -a 256 "$ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Colosseum-ios-nomodule-unsigned
+          path: artifacts/Colosseum-ios-nomodule-unsigned.ipa
+          retention-days: 14

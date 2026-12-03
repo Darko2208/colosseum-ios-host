@@ -65,7 +65,7 @@
 		BB0000000000000000000117 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000226 /* CoreVideo.framework */; };
 		BB0000000000000000000118 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000228 /* Foundation.framework */; };
 		BB0000000000000000000119 /* CoreHaptics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AA000000000000000000022A /* CoreHaptics.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
-		BB000000000000000000011A /* gGMSE01_recomp.dylib in Copy Module */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000205 /* gGMSE01_recomp.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		BB000000000000000000011A /* gGC6P01_recomp.dylib in Copy Module */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000205 /* gGC6P01_recomp.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -120,7 +120,7 @@
 		BB0000000000000000000202 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BB0000000000000000000203 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BB0000000000000000000204 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		BB0000000000000000000205 /* gGMSE01_recomp.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = gGMSE01_recomp.dylib; path = "Provisioned/$(PLATFORM_NAME)/gGMSE01_recomp.dylib"; sourceTree = "<group>"; };
+		BB0000000000000000000205 /* gGC6P01_recomp.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = gGC6P01_recomp.dylib; path = "Provisioned/$(PLATFORM_NAME)/gGC6P01_recomp.dylib"; sourceTree = "<group>"; };
 		BB0000000000000000000206 /* SunPadTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SunPadTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB0000000000000000000207 /* tvOS Sys */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Sys; path = ref/ModernGekko-tvOS/vendor/dolphin/Data/Sys; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
@@ -132,7 +132,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 1;
 			files = (
-				BB000000000000000000011A /* gGMSE01_recomp.dylib in Copy Module */,
+				BB000000000000000000011A /* gGC6P01_recomp.dylib in Copy Module */,
 			);
 			name = "Copy Module";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -216,7 +216,7 @@
 				BB0000000000000000000202 /* Assets.xcassets */,
 				BB0000000000000000000203 /* Info.plist */,
 				BB0000000000000000000204 /* PrivacyInfo.xcprivacy */,
-				BB0000000000000000000205 /* gGMSE01_recomp.dylib */,
+				BB0000000000000000000205 /* gGC6P01_recomp.dylib */,
 			);
 			path = tvos;
 			sourceTree = "<group>";
@@ -534,7 +534,7 @@
 					"$(inherited)",
 					"-ffile-prefix-map=$(SRCROOT)=.",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.sunpad.SunPad;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.gamehub.colosseum;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -587,7 +587,7 @@
 					"$(inherited)",
 					"-ffile-prefix-map=$(SRCROOT)=.",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.sunpad.SunPad;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.gamehub.colosseum;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;

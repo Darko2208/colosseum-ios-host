@@ -29,7 +29,7 @@
 
 static constexpr CGFloat SunPadDrawableScale = 1.0;
 static NSString *const SunPadSupportedImageSHA256 =
-    @"67cec1634e641227a4cd51e6a0b277730cb9a1adaa867530c9e66de45373e51d";
+    @"1e3b4aa806ac3367cca13496f7701137e9437e7bac0101f75b9b137633a10aa9";
 
 static uintptr_t SunPadControllerInstanceID(GCController *controller) {
     return reinterpret_cast<uintptr_t>((__bridge void *)controller);
@@ -426,7 +426,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     // A Simulator build may therefore leave DevModulePath pointing at the Mac.
     // Device installs always use this stable, sandbox-relative module name.
     if (deviceRelativePath.length == 0)
-        deviceRelativePath = @"gGMSE01_recomp.dylib";
+        deviceRelativePath = @"gGC6P01_recomp.dylib";
 #endif
     if (deviceRelativePath.length > 0) {
         NSString *temporaryPath =
@@ -844,7 +844,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
         return;
     }
 
-    NSString *currentContainerRoot = [gameDataDirectory stringByAppendingPathComponent:@"GMSE01"];
+    NSString *currentContainerRoot = [gameDataDirectory stringByAppendingPathComponent:@"GC6P01"];
     BOOL currentRootExists = [fileManager fileExistsAtPath:currentContainerRoot];
     NSString *gameRoot = currentContainerRoot;
 #if TARGET_OS_SIMULATOR
@@ -997,11 +997,11 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     NSMutableAttributedString *message = [[NSMutableAttributedString alloc]
         initWithString:@"Game data required\n" attributes:titleAttributes];
     [message appendAttributedString:[[NSAttributedString alloc]
-        initWithString:@"SunPad does not include game files. Choose your own legally obtained Super Mario Sunshine USA disc image (GMSE01, revision 0) to continue."
+        initWithString:@"SunPad does not include game files. Choose your own legally obtained Pokémon Colosseum PAL disc image (GC6P01, revision 0) to continue."
              attributes:bodyAttributes]];
     _bootStatusLabel.attributedText = message;
     _bootStatusLabel.accessibilityLabel =
-        @"Game data required. SunPad does not include game files. Choose your own legally obtained Super Mario Sunshine USA disc image, GMSE01 revision zero, to continue.";
+        @"Game data required. SunPad does not include game files. Choose your own legally obtained Pokémon Colosseum PAL disc image, GC6P01 revision zero, to continue.";
     _gameDataImportButton.hidden = NO;
     [self.view setNeedsLayout];
 }
@@ -1506,8 +1506,8 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     NSString *supportRoot = [self sunPadSupportRoot];
     NSString *stagingDirectory = [supportRoot stringByAppendingPathComponent:
         [NSString stringWithFormat:@"GameData.import-%@", NSUUID.UUID.UUIDString]];
-    NSString *stagedImage = [stagingDirectory stringByAppendingPathComponent:@"GMSE01.iso"];
-    NSString *stagedRoot = [stagingDirectory stringByAppendingPathComponent:@"GMSE01"];
+    NSString *stagedImage = [stagingDirectory stringByAppendingPathComponent:@"GC6P01.iso"];
+    NSString *stagedRoot = [stagingDirectory stringByAppendingPathComponent:@"GC6P01"];
     __weak SunPadGameViewController *weakSelf = self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSArray<NSString *> *supportEntries = [[NSFileManager defaultManager]
@@ -1539,7 +1539,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
         if (validationError == nil && copyError == nil) {
             NSString *hash = SunPadSHA256ForFile(stagedImage, &copyError);
             if (copyError == nil && ![hash isEqualToString:SunPadSupportedImageSHA256])
-                validationError = @"The image SHA-256 does not match supported GMSE01 USA revision 0 data.";
+                validationError = @"The image SHA-256 does not match supported GC6P01 PAL revision 0 data.";
         }
         if (securityScoped)
             [url stopAccessingSecurityScopedResource];
@@ -1579,7 +1579,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
                 NSArray<NSString *> *required = @[
                     @"sys/boot.bin", @"sys/bi2.bin", @"sys/apploader.img",
                     @"sys/fst.bin", @"sys/main.dol", @"files/opening.bnr",
-                    @"files/AudioRes/mSound.asn", @"files/data/common.szs",
+                    @"files/common.fsys", @"files/field_common.fsys", @"files/fight_common.fsys",
                 ];
                 for (NSString *relative in required) {
                     if (![[NSFileManager defaultManager] fileExistsAtPath:
@@ -1591,7 +1591,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
                         return;
                     }
                 }
-                if (SunPadRegularFileCount([stagedRoot stringByAppendingPathComponent:@"files"]) != 174) {
+                if (SunPadRegularFileCount([stagedRoot stringByAppendingPathComponent:@"files"]) != 2006) {
                     [[NSFileManager defaultManager] removeItemAtPath:stagingDirectory error:nil];
                     [progressAlert dismissViewControllerAnimated:YES completion:^{
                         [completedSelf presentBootError:@"The extracted game file count is incomplete."];
@@ -1626,8 +1626,8 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
                     return;
                 }
 
-                NSString *destination = [dataDirectory stringByAppendingPathComponent:@"GMSE01.iso"];
-                NSString *extractRoot = [dataDirectory stringByAppendingPathComponent:@"GMSE01"];
+                NSString *destination = [dataDirectory stringByAppendingPathComponent:@"GC6P01.iso"];
+                NSString *extractRoot = [dataDirectory stringByAppendingPathComponent:@"GC6P01"];
                 SunPadSettings *settings = [SunPadSettings sharedSettings];
                 settings.retainedGameDataPath = destination;
                 settings.extractedGameRoot = extractRoot;
@@ -1653,7 +1653,7 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     NSNumber *fileSize = [[[NSFileManager defaultManager]
         attributesOfItemAtPath:url.path error:nil] objectForKey:NSFileSize];
     if (fileSize.unsignedLongLongValue != 1459978240ULL)
-        return @"The image size does not match the supported GMSE01 USA revision 0 disc.";
+        return @"The image size does not match the supported GC6P01 PAL revision 0 disc.";
 
     const uint8_t *bytes = (const uint8_t *)header.bytes;
     uint32_t magic = CFSwapInt32BigToHost(*(uint32_t *)(bytes + 0x1C));
@@ -1662,8 +1662,8 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     char gameId[7] = {0};
     // The GameCube disc header starts with the six-character game code.
     memcpy(gameId, bytes + 0x00, 6);
-    if (strncmp(gameId, "GMSE01", 6) != 0)
-        return [NSString stringWithFormat:@"Unsupported game ID '%s'; SunPad currently supports GMSE01 (Super Mario Sunshine USA).", gameId];
+    if (strncmp(gameId, "GC6P01", 6) != 0)
+        return [NSString stringWithFormat:@"Unsupported game ID '%s'; this build supports GC6P01 (Pokémon Colosseum PAL).", gameId];
     if (bytes[6] != 0 || bytes[7] != 0)
         return @"SunPad currently supports disc 0, revision 0 only.";
     return nil;
