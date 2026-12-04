@@ -82,6 +82,9 @@ static void SunPadRuntimeLogCallback(
     NSString *_activeFrameMode;
     NSInteger _activeRenderScale;
     unsigned long long _moduleFileSize;
+    BOOL _codesApplied;
+    BOOL _codesWidescreen;
+    BOOL _codesSixtyFPS;
 }
 
 - (instancetype)initWithLayer:(CAMetalLayer *)layer {
@@ -491,7 +494,12 @@ static NSString *const SunPadCheatTemplate =
     @"# $My code\n"
     @"\n[ActionReplay]\n\n[ActionReplay_Enabled]\n\n[Gecko]\n\n[Gecko_Enabled]\n";
 
-- (void)applyGameCodesWithWidescreen:(BOOL)widescreen sixtyFPS:(BOOL)sixtyFPS {
+/* Boot codes the app menu owns (Aspect Ratio, 60 FPS); the cheat list hides them. */
+static bool SunPadIsMenuControlledCode(const std::string &name) {
+    return name == "16:9 Widescreen [Ralf]" || name == "60 FPS [Nerdzilla]";
+}
+
+static NSString *SunPadCheatFilePath(void) {
     NSFileManager *fileManager = [NSFileManager defaultManager];
     NSString *cheatDirectory = SunPadDocumentsPath(@"Cheats");
     NSString *cheatPath = [cheatDirectory stringByAppendingPathComponent:@"GC6P01.ini"];
@@ -500,6 +508,65 @@ static NSString *const SunPadCheatTemplate =
     if (![fileManager fileExistsAtPath:cheatPath])
         [SunPadCheatTemplate writeToFile:cheatPath atomically:YES
                                 encoding:NSUTF8StringEncoding error:nil];
+    return cheatPath;
+}
+
+- (NSArray<NSDictionary<NSString *, id> *> *)availableCheats {
+    @synchronized(self) {
+        NSString *cheatPath = SunPadCheatFilePath();
+        Common::IniFile globalIni = SConfig::LoadDefaultGameIni("GC6P01", std::nullopt);
+        Common::IniFile userIni;
+        userIni.Load(cheatPath.fileSystemRepresentation);
+        NSMutableArray<NSDictionary<NSString *, id> *> *cheats = [NSMutableArray array];
+        for (const auto &code : ActionReplay::LoadCodes(globalIni, userIni)) {
+            if (SunPadIsMenuControlledCode(code.name))
+                continue;
+            NSString *name = [NSString stringWithUTF8String:code.name.c_str()];
+            if (name.length > 0)
+                [cheats addObject:@{@"name": name, @"enabled": @(code.enabled)}];
+        }
+        for (const auto &code : Gecko::LoadCodes(globalIni, userIni)) {
+            NSString *name = [NSString stringWithUTF8String:code.name.c_str()];
+            if (name.length > 0)
+                [cheats addObject:@{@"name": name, @"enabled": @(code.enabled)}];
+        }
+        return cheats;
+    }
+}
+
+- (void)setCheatNamed:(NSString *)name enabled:(BOOL)enabled {
+    @synchronized(self) {
+        NSString *cheatPath = SunPadCheatFilePath();
+        const std::string target = name.UTF8String ?: "";
+        if (target.empty() || SunPadIsMenuControlledCode(target))
+            return;
+        Common::IniFile globalIni = SConfig::LoadDefaultGameIni("GC6P01", std::nullopt);
+        Common::IniFile userIni;
+        userIni.Load(cheatPath.fileSystemRepresentation);
+        std::vector<ActionReplay::ARCode> arCodes = ActionReplay::LoadCodes(globalIni, userIni);
+        for (auto &code : arCodes)
+            if (code.name == target)
+                code.enabled = enabled;
+        std::vector<Gecko::GeckoCode> geckoCodes = Gecko::LoadCodes(globalIni, userIni);
+        for (auto &code : geckoCodes)
+            if (code.name == target)
+                code.enabled = enabled;
+        ActionReplay::SaveCodes(&userIni, arCodes);
+        Gecko::SaveCodes(userIni, geckoCodes);
+        const bool saved = userIni.Save(cheatPath.fileSystemRepresentation);
+        SunPadLog(@"cheat toggled name=%@ enabled=%d saved=%d live=%d", name, enabled, saved,
+                  _codesApplied);
+        if (_codesApplied)
+            [self applyGameCodesWithWidescreen:_codesWidescreen sixtyFPS:_codesSixtyFPS];
+    }
+}
+
+- (void)applyGameCodesWithWidescreen:(BOOL)widescreen sixtyFPS:(BOOL)sixtyFPS {
+  @synchronized(self) {
+    _codesApplied = YES;
+    _codesWidescreen = widescreen;
+    _codesSixtyFPS = sixtyFPS;
+    NSString *cheatPath = SunPadCheatFilePath();
 
     Common::IniFile globalIni = SConfig::LoadDefaultGameIni("GC6P01", std::nullopt);
     Common::IniFile userIni;
@@ -534,6 +601,7 @@ static NSString *const SunPadCheatTemplate =
     SunPadLog(@"runtime codes enabled=%zu names=%s widescreen=%d sixtyFPS=%d",
               enabledCount, enabledNames.empty() ? "none" : enabledNames.c_str(),
               widescreen, sixtyFPS);
+  }
 }
 
 - (void)applyTexturePacks {

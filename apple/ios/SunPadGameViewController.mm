@@ -1219,6 +1219,18 @@ static NSUInteger SunPadRegularFileCount(NSString *directory) {
     return [_coreHost currentPerformanceProfile];
 }
 
+- (NSArray<NSDictionary<NSString *, id> *> *)gameOverlayCheats:(SunPadGameOverlay *)overlay {
+    (void)overlay;
+    return _coreHost != nil ? [_coreHost availableCheats] : @[];
+}
+
+- (void)gameOverlay:(SunPadGameOverlay *)overlay
+           setCheat:(NSString *)name
+            enabled:(BOOL)enabled {
+    (void)overlay;
+    [_coreHost setCheatNamed:name enabled:enabled];
+}
+
 - (GCController *)firstExtendedController {
     GCController *playerOne = [self controllerForPlayerSlot:0];
     if (playerOne != nil)

@@ -26,6 +26,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSString *)gameOverlayDiagnosticContext:(SunPadGameOverlay *)overlay;
 /* The performance profile actually selected at launch. */
 - (NSString *)gameOverlayPerformanceProfile:(SunPadGameOverlay *)overlay;
+/* Cheat list for the Cheats menu: entries with @"name" and @"enabled". */
+- (NSArray<NSDictionary<NSString *, id> *> *)gameOverlayCheats:(SunPadGameOverlay *)overlay;
+/* The user switched one cheat on or off. */
+- (void)gameOverlay:(SunPadGameOverlay *)overlay
+           setCheat:(NSString *)name
+            enabled:(BOOL)enabled;
 /* Whether a physical controller currently owns player 1, the touch player. */
 - (BOOL)gameOverlayTouchPlayerHasController:(SunPadGameOverlay *)overlay;
 @end

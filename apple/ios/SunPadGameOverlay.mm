@@ -548,16 +548,18 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
                                                   sharpTexturesAction, nativeOutputAction,
                                                   hdTexturesAction, aspectMenu]];
 
-    UIAction *cheatsInfoAction =
-        [UIAction actionWithTitle:@"Cheats & HD Textures…"
-                            image:[UIImage systemImageNamed:@"wand.and.stars"]
+    UIAction *cheatsHelpAction =
+        [UIAction actionWithTitle:@"Help: Cheats & HD Textures…"
+                            image:[UIImage systemImageNamed:@"questionmark.circle"]
                        identifier:nil handler:^(__kindof UIAction *action) {
         (void)action;
         UIAlertController *alert = [UIAlertController
             alertControllerWithTitle:@"Cheats & HD Textures"
-                             message:@"Cheats: open Files > On My iPhone > Colosseum > Cheats > GC6P01.ini, "
-                                      "paste PAL Action Replay or Gecko codes, list them under "
-                                      "[ActionReplay_Enabled] or [Gecko_Enabled], then close and reopen the app.\n\n"
+                             message:@"Cheats: copy a GC6P01.ini with PAL Action Replay or Gecko codes "
+                                      "into Files > On My iPhone > Colosseum > Cheats. Every code then "
+                                      "appears in this menu and can be switched on or off while playing. "
+                                      "Switching a cheat off stops it, but changes it already made (for "
+                                      "example money) stay. Battle cheats can slow the game down.\n\n"
                                       "HD textures: copy a Dolphin texture pack folder (for example GC6P01 or GC6) "
                                       "into Files > On My iPhone > Colosseum > Textures, then reopen the app."
                       preferredStyle:UIAlertControllerStyleAlert];
@@ -565,6 +567,46 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
                                                   style:UIAlertActionStyleDefault handler:nil]];
         [weakSelf.window.rootViewController presentViewController:alert animated:YES completion:nil];
     }];
+
+    // Rebuilt every time the menu opens, so it reflects the cheat file and the
+    // last toggle without rebuilding the whole menu.
+    UIDeferredMenuElement *cheatToggles = [UIDeferredMenuElement
+        elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
+        SunPadGameOverlay *strongSelf = weakSelf;
+        NSArray<NSDictionary<NSString *, id> *> *cheats =
+            strongSelf != nil ? [strongSelf.delegate gameOverlayCheats:strongSelf] : @[];
+        NSMutableArray<UIMenuElement *> *items = [NSMutableArray array];
+        for (NSDictionary<NSString *, id> *cheat in cheats) {
+            NSString *name = cheat[@"name"];
+            BOOL enabled = [cheat[@"enabled"] boolValue];
+            UIAction *toggle = [UIAction actionWithTitle:name image:nil identifier:nil
+                                                 handler:^(__kindof UIAction *action) {
+                (void)action;
+                SunPadGameOverlay *overlay = weakSelf;
+                [overlay.delegate gameOverlay:overlay setCheat:name enabled:!enabled];
+            }];
+            toggle.state = enabled ? UIMenuElementStateOn : UIMenuElementStateOff;
+            [items addObject:toggle];
+        }
+        if (items.count == 0) {
+            UIAction *empty = [UIAction actionWithTitle:@"No cheats found, see Help"
+                                                  image:nil identifier:nil
+                                                handler:^(__kindof UIAction *action) { (void)action; }];
+            empty.attributes = UIMenuElementAttributesDisabled;
+            [items addObject:empty];
+        }
+        completion(items);
+    }];
+
+    UIMenu *cheatsMenu = [UIMenu menuWithTitle:@"Cheats"
+                                         image:[UIImage systemImageNamed:@"wand.and.stars"]
+                                    identifier:nil
+                                       options:0
+                                      children:@[
+        cheatToggles,
+        [UIMenu menuWithTitle:@"" image:nil identifier:nil
+                      options:UIMenuOptionsDisplayInline children:@[cheatsHelpAction]],
+    ]];
 
     UIMenu *speedMenu = [UIMenu menuWithTitle:@"Game Speed"
                                         image:[UIImage systemImageNamed:@"hare"]
@@ -797,7 +839,7 @@ static CGFloat SunPadDefaultSizeScaleForControl(UIView *view, NSString *identifi
     [rootItems addObjectsFromArray:@[
         speedMenu,
         displayMenu,
-        cheatsInfoAction,
+        cheatsMenu,
         fpsAction,
         experimentsMenu,
         controlsMenu,

@@ -49,6 +49,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setAntiAliasingSamples:(NSInteger)samples;
 - (void)setSharpTextureFiltering:(BOOL)enabled;
 
+/* Cheats from Documents/Cheats/GC6P01.ini (plus Dolphin's bundled game ini),
+ * without the menu-owned Widescreen/60 FPS codes. Entries: @"name", @"enabled". */
+- (NSArray<NSDictionary<NSString *, id> *> *)availableCheats;
+/* Persists one cheat's state in the cheat file and applies it to the running
+ * game. Turning a code off stops it; memory it already changed stays changed. */
+- (void)setCheatNamed:(NSString *)name enabled:(BOOL)enabled;
+
 /* Records that a changed output aspect ratio will apply on the next launch.
  * The boot-time GMSE01 widescreen code cannot be safely removed live. */
 - (void)setAspectRatioMode:(SunPadAspectRatioMode)mode;
